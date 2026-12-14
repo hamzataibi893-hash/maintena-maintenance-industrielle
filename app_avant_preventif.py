@@ -1,0 +1,159 @@
+import sqlite3
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+import metier as m
+
+st.set_page_config(page_title='Maintena | Maintenance industrielle',page_icon='⚙',layout='wide')
+from pathlib import Path
+st.markdown("<style>" + (Path(__file__).parent / "interface.css").read_text(encoding="utf-8") + "</style>",unsafe_allow_html=True)
+m.initialiser()
+with st.sidebar:
+    st.title('Maintena')
+    st.caption('MAINTENANCE INDUSTRIELLE')
+    page=st.radio('Espace de travail',['Tableau de bord','Parc machines','Déclarer une panne','Interventions','Historique'])
+    st.divider()
+    st.caption('Application locale · SQLite')
+    st.caption('Les noms saisis identifient les acteurs ; ils ne constituent pas une authentification.')
+
+st.markdown('<div class="masthead"><strong>MAINTENA / OPÉRATIONS INDUSTRIELLES</strong><span>Gestion des équipements et des interventions</span></div><div class="hero"><div><div class="eyebrow">CENTRE DE MAINTENANCE</div><h1>Maîtrisez vos interventions.<br>Préservez votre savoir-faire.</h1><p>Une vue structurée de votre parc, des demandes de maintenance et des actions réalisées. Chaque passage reste documenté, de la déclaration à la validation.</p><div class="tags"><span>Parc machines</span><span>Maintenance corrective</span><span>Traçabilité</span></div></div><div class="equipment"><svg viewBox="0 0 460 180" role="img" aria-label="Illustration technique d’une installation industrielle"><defs><pattern id="grille" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce5ed" stroke-width=".7"/></pattern></defs><rect width="460" height="180" fill="url(#grille)"/><g stroke="#6f889e" stroke-width="2" fill="#e4ebf2"><path d="M25 145V65H110V145M38 65V40H95V65"/><rect x="45" y="83" width="44" height="32" rx="2"/><rect x="157" y="56" width="118" height="89" rx="3"/><rect x="174" y="74" width="49" height="43" fill="#d8eafb"/><path d="M171 145V156H262V145M185 56V35H246V56"/><rect x="326" y="75" width="100" height="70" rx="3"/><path d="M110 117H157M275 117H326M15 156H440"/></g><g fill="#297abe"><rect x="180" y="81" width="37" height="4"/><rect x="180" y="91" width="26" height="4"/><rect x="180" y="101" width="32" height="4"/><rect x="341" y="89" width="69" height="5"/></g><g fill="#6e879d" font-family="monospace" font-size="11"><text x="32" y="174">ÉQUIPEMENT</text><text x="171" y="174">INTERVENTION</text><text x="334" y="174">CONTRÔLE</text></g></svg><div class="equipment-caption"><span>PARC / ACTIONS / HISTORIQUE</span><span>SCHÉMA ILLUSTRATIF</span></div></div></div>',unsafe_allow_html=True)
+if st.session_state.get('confirmation'):
+    st.success(st.session_state.pop('confirmation'))
+machines,interventions=m.donnees()
+df=pd.DataFrame(interventions)
+
+
+def terminer(message):
+    st.session_state['confirmation']=message
+    st.rerun()
+
+
+def tableau(lignes):
+    if not lignes:
+        st.info('Aucun enregistrement pour le moment.')
+    else:
+        st.dataframe(pd.DataFrame(lignes),hide_index=True,width='stretch')
+
+
+if page=='Tableau de bord':
+    st.header('Supervision de la maintenance')
+    st.caption('Indicateurs issus des enregistrements de votre atelier.')
+    colonnes=st.columns(4)
+    ouvertes=[i for i in interventions if i['statut']!='Clôturée']
+    for col,nom,valeur in zip(colonnes,['Machines référencées','Interventions ouvertes','En attente de validation','Interventions clôturées'],[len(machines),len(ouvertes),sum(i['statut']=='À valider' for i in interventions),sum(i['statut']=='Clôturée' for i in interventions)]):
+        col.metric(nom,valeur)
+    st.markdown('<div class="workflow"><span><b>Déclarer</b> un incident</span><span><b>Affecter</b> une intervention</span><span><b>Réaliser</b> les actions</span><span><b>Valider</b> la remise en service</span></div>',unsafe_allow_html=True)
+    st.subheader('Activité de maintenance')
+    if df.empty:
+        st.info('Ajoute une machine, puis déclare une première panne pour démarrer.')
+    else:
+        a,b=st.columns(2)
+        for col,champ,titre in [(a,'statut','Répartition des statuts'),(b,'priorite','Priorités des demandes')]:
+            comptes=df[champ].value_counts().rename_axis(champ).reset_index(name='Nombre')
+            fig=px.bar(comptes,x=champ,y='Nombre',title=titre,color_discrete_sequence=['#2378bd'])
+            fig.update_layout(template='plotly_white',height=310,paper_bgcolor='#ffffff',plot_bgcolor='#ffffff',font=dict(color='#50667b'),margin=dict(l=20,r=20,t=55,b=30))
+            col.plotly_chart(fig,width='stretch')
+        st.subheader('Dernières demandes')
+        st.dataframe(df[['id','code','titre','priorite','statut','technicien','cree_le']].head(10),hide_index=True,width='stretch')
+    st.caption('Une demande ouverte ne signifie pas automatiquement que la machine est arrêtée. La disponibilité et le temps d’arrêt ne sont pas encore mesurés.')
+
+elif page=='Parc machines':
+    st.header('Parc machines')
+    with st.expander('Ajouter un équipement',expanded=not machines):
+        with st.form('machine'):
+            a,b=st.columns(2)
+            code=a.text_input('Code machine',placeholder='PRESSE-001')
+            nom=b.text_input('Désignation',placeholder='Presse hydraulique')
+            zone=a.text_input('Zone / atelier')
+            criticite=b.selectbox('Criticité',['Faible','Moyenne','Élevée'])
+            description=st.text_area('Description technique')
+            ajouter=st.form_submit_button('Enregistrer la machine',type='primary')
+        if ajouter:
+            try:
+                m.ajouter_machine(code,nom,zone,criticite,description)
+                terminer('Machine enregistrée.')
+            except sqlite3.IntegrityError:
+                st.error('Ce code machine existe déjà.')
+            except ValueError as e:st.error(str(e))
+    tableau(machines)
+    if machines:
+        st.download_button('Exporter le parc CSV',pd.DataFrame(machines).to_csv(index=False).encode('utf-8-sig'),'machines.csv','text/csv')
+
+elif page=='Déclarer une panne':
+    st.header('Nouvelle demande d’intervention')
+    if not machines:st.info('Ajoute d’abord une machine dans le parc.')
+    else:
+        choix={r['id']:f"{r['code']} · {r['nom']}" for r in machines}
+        with st.form('declaration'):
+            machine=st.selectbox('Équipement concerné',list(choix),format_func=choix.get)
+            titre=st.text_input('Titre du problème')
+            description=st.text_area('Symptômes observés et contexte')
+            a,b=st.columns(2)
+            priorite=a.selectbox('Priorité',['Basse','Normale','Haute','Urgente'],index=1)
+            auteur=b.text_input('Déclarant')
+            declarer=st.form_submit_button('Créer la demande',type='primary')
+        if declarer:
+            try:
+                identifiant=m.declarer(machine,titre,description,priorite,auteur)
+                terminer(f'Demande n° {identifiant} enregistrée.')
+            except ValueError as e:st.error(str(e))
+
+elif page=='Interventions':
+    st.header('Suivi des interventions')
+    st.caption('Signalée → Affectée → En cours → À valider → Clôturée. Une validation refusée renvoie l’intervention en cours.')
+    filtre=st.multiselect('Statuts affichés',m.ETATS,default=m.ETATS[:-1])
+    visibles=[i for i in interventions if i['statut'] in filtre]
+    if not visibles:st.info('Aucune intervention correspondant au filtre.')
+    else:
+        choix={i['id']:f"#{i['id']} · {i['code']} · {i['titre']} · {i['statut']}" for i in visibles}
+        identifiant=st.selectbox('Intervention',list(choix),format_func=choix.get)
+        intervention=next(i for i in visibles if i['id']==identifiant)
+        st.subheader(intervention['titre'])
+        st.write(intervention['description'])
+        st.write(f"**Machine :** {intervention['code']} · **Priorité :** {intervention['priorite']} · **Technicien :** {intervention['technicien'] or 'Non affecté'}")
+        statut=intervention['statut']
+        if statut=='Clôturée':st.success('Intervention clôturée. Son historique reste consultable.')
+        else:
+            with st.form(f'action_{identifiant}_{statut}'):
+                auteur=st.text_input('Votre nom')
+                technicien=diagnostic=actions=''
+                duree=0
+                if statut=='Signalée':
+                    technicien=st.text_input('Technicien à affecter')
+                    cible='Affectée'
+                elif statut=='Affectée':cible='En cours'
+                elif statut=='En cours':
+                    diagnostic=st.text_area('Diagnostic',value=intervention['diagnostic'])
+                    actions=st.text_area('Actions réalisées',value=intervention['actions'])
+                    duree=st.number_input('Durée cumulée de travail (minutes)',min_value=1,value=max(1,intervention['duree_minutes']))
+                    cible='À valider'
+                else:
+                    decision=st.radio('Décision',['Valider la remise en service','Demander une reprise'])
+                    cible='Clôturée' if decision=='Valider la remise en service' else 'En cours'
+                    st.write('**Diagnostic :**',intervention['diagnostic'])
+                    st.write('**Actions :**',intervention['actions'])
+                commentaire=st.text_area('Commentaire de suivi / validation')
+                soumettre=st.form_submit_button(f'Passer au statut : {cible}',type='primary')
+            if soumettre:
+                try:
+                    m.transition(identifiant,statut,cible,auteur,commentaire,technicien,diagnostic,actions,duree)
+                    terminer(f'Intervention n° {identifiant} mise à jour.')
+                except ValueError as e:st.error(str(e))
+        st.subheader('Journal de l’intervention')
+        tableau(m.journal(identifiant))
+
+else:
+    st.header('Historique par équipement')
+    if not machines:st.info('Le parc est vide.')
+    else:
+        choix={r['id']:f"{r['code']} · {r['nom']}" for r in machines}
+        machine=st.selectbox('Machine',list(choix),format_func=choix.get)
+        lignes=[i for i in interventions if i['machine_id']==machine]
+        tableau(lignes)
+        if lignes:
+            st.download_button('Exporter les interventions CSV',pd.DataFrame(lignes).to_csv(index=False).encode('utf-8-sig'),'historique_maintenance.csv','text/csv')
+            identifiant=st.selectbox('Consulter le journal', [i['id'] for i in lignes])
+            tableau(m.journal(identifiant))
+
+st.divider()
+st.caption('Maintena · Maintenance industrielle · Horodatages UTC · Sauvegarder maintenance.db pour conserver les données.')

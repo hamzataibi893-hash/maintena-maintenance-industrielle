@@ -1,0 +1,47 @@
+:root{color-scheme:light}
+.stApp{background:#eef1f4;color:#263342}
+header[data-testid="stHeader"]{background:#eef1f4ed}
+.block-container{max-width:1530px;padding:2rem 2.4rem 3rem}
+h1,h2,h3{color:#1b2e40;letter-spacing:-.025em}
+h2{font-size:1.6rem!important}
+[data-testid="stSidebar"]{background:#172633;border-right:1px solid #31414f}
+[data-testid="stSidebar"] h1{color:#f3f7fa;font-size:1.9rem;letter-spacing:-.05em}
+[data-testid="stSidebar"] p,[data-testid="stSidebar"] label{color:#cfdae4}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"]{color:#9cafbf}
+[data-testid="stSidebar"] [role="radiogroup"]{gap:10px}
+[data-testid="stSidebar"] [role="radiogroup"] label{background:#203341;border:1px solid #354b5c;border-radius:6px;padding:12px 14px;transition:background .2s}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#2a4356}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){border-left:3px solid #5dafff;background:#214b6d}
+.masthead{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:20px;border-bottom:1px solid #d3dce4;padding:0 0 16px}
+.masthead strong{font-size:15px;letter-spacing:.11em;color:#496174}
+.masthead span{font-size:14px;color:#677d8e}
+.hero{display:grid;grid-template-columns:1.35fr 1fr;gap:25px;align-items:center;background:linear-gradient(110deg,#fff,#e6edf3);border:1px solid #cdd9e3;border-radius:9px;padding:34px 36px;margin-bottom:27px;border-left:5px solid #2378c7;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;bottom:0;left:0;right:0;height:5px;background:repeating-linear-gradient(135deg,#f1bd49 0,#f1bd49 10px,#273846 10px,#273846 20px);opacity:.8}
+.hero .eyebrow{font:13px Consolas,monospace;letter-spacing:.1em;color:#2374b5}
+.hero h1{font-size:clamp(29px,3vw,43px);line-height:1.12;color:#1b3043;margin:15px 0;font-weight:750}
+.hero p{font-size:16px;line-height:1.75;color:#5d7183;max-width:600px;margin:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.tags span{font-size:13px;background:#fff;color:#345d7d;border:1px solid #cbd9e6;padding:6px 10px;border-radius:4px}
+.equipment{border:1px solid #c3d0dd;border-radius:7px;background:#f4f7fa;padding:12px 18px}
+.equipment svg{width:100%;height:160px}
+.equipment-caption{font:12px Consolas,monospace;color:#60788d;display:flex;justify-content:space-between;gap:12px;border-top:1px solid #d2dce5;padding-top:10px}
+[data-testid="stMetric"]{background:white;border:1px solid #d6dee6;border-top:3px solid #2777be;padding:22px;border-radius:7px;box-shadow:0 3px 8px #19374b04}
+[data-testid="stMetricValue"]{font-family:Consolas,monospace;color:#1b3f61;font-size:2.3rem}
+[data-testid="stMetricLabel"]{color:#536b7e}
+[data-testid="stForm"]{background:#fff;border:1px solid #d2dce6;border-radius:7px;padding:24px}
+[data-testid="stExpander"]{background:white;border-color:#d2dce6;border-radius:7px}
+.stButton button,.stDownloadButton button{border-radius:5px;border-color:#b9cbdc;min-height:42px}
+button[kind="primary"],button[kind="primaryFormSubmit"]{background:#206fb7;color:white;border:1px solid #206fb7}
+[data-testid="stDataFrame"]{border:1px solid #d2dce6;border-radius:6px;overflow:hidden}
+[data-testid="stAlert"]{border-radius:5px}
+.workflow{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 27px}
+.workflow span{background:#fff;border:1px solid #d1dce7;padding:9px 14px;color:#516a80;font-size:14px;border-radius:4px}
+.workflow b{color:#236da9;font-weight:600}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding:25px}.equipment{display:none}.block-container{padding:1rem}.masthead{align-items:flex-start;flex-direction:column;gap:5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Image locale avec voile clair pour préserver le contraste. */
+.stApp{background-image:linear-gradient(rgba(242,245,248,.91),rgba(242,245,248,.95)),url("__INDUSTRIAL_BG__");background-size:cover;background-position:center;background-attachment:fixed;}
+.hero{background-image:linear-gradient(90deg,rgba(255,255,255,.98) 0%,rgba(247,250,253,.94) 47%,rgba(237,244,250,.70) 100%),url("__INDUSTRIAL_BG__");background-size:cover;background-position:center 55%;}
+.equipment{background:rgba(247,250,253,.83)}
+@media(max-width:850px){.stApp{background-attachment:scroll}.hero{background-image:linear-gradient(rgba(255,255,255,.93),rgba(246,250,253,.94)),url("__INDUSTRIAL_BG__")}}
