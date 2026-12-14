@@ -1,0 +1,41 @@
+# Environnement et caches Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Données locales : comptes, PIN dérivés, badges et photos SQLite
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+sauvegardes/
+verification/
+rapports/
+uploads/
+photos/
+
+# Secrets et réglages privés
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Anciennes copies et sauvegardes manuelles
+*_avant_*.py
+*_avant_*.css
+.streamlit/*avant*.toml
+*.bak
+*.zip
+
+# Fichiers système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
